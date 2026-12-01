@@ -51,6 +51,10 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
         public static List<int> multiChannels = new List<int> { 1 };
         // 多通道移液：各通道的液体体积（微升），仅用于主吸液/主喷液；null=各通道同体积
         public static List<decimal> multiChannelVolumes = null;
+        // 多源盘吸液时：本次吸液实际使用的源孔（为空则按 seq.TipChannel 标记）
+        public static List<HoleIndex> absorbMarkHoleList = null;
+        // 多靶盘喷液时：本次喷液实际使用的靶孔（为空则按 seq.TipChannel 标记）
+        public static List<HoleIndex> jetMarkHoleList = null;
 
         // 盘位位置偏移值（包括盘面和退枪头卡位）
         public static Position offsetTemplate = new Position();
@@ -179,6 +183,42 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
             {
                 if (MainWindow.sourceTemplateDict.TryGetValue(templateIndex, out var controlTemplate))
                     controlTemplate.MarkTemplateHolesCompleted(headUsedIndex, holeIndex, tipChannel2DArray);
+            });
+        }
+
+        /// <summary>
+        /// 标记多个源盘孔位完成（用于更新UI）
+        /// </summary>
+        private static void MarkSourceHoleListCompleted(int templateIndex, int headUsedIndex, List<HoleIndex> holeIndexList)
+        {
+            if (MainWindow.mMainWindow == null)
+                return;
+
+            MainWindow.mMainWindow.Dispatcher.Invoke(() =>
+            {
+                if (MainWindow.sourceTemplateDict.TryGetValue(templateIndex, out var controlTemplate))
+                {
+                    foreach (var holeIndex in holeIndexList)
+                        controlTemplate.MarkTemplateHolesCompleted(headUsedIndex, holeIndex, new int[1, 1]);
+                }
+            });
+        }
+
+        /// <summary>
+        /// 标记多个靶盘孔位完成（用于更新UI）
+        /// </summary>
+        private static void MarkTargetHoleListCompleted(int templateIndex, int headUsedIndex, List<HoleIndex> holeIndexList)
+        {
+            if (MainWindow.mMainWindow == null)
+                return;
+
+            MainWindow.mMainWindow.Dispatcher.Invoke(() =>
+            {
+                if (MainWindow.targetTemplateDict.TryGetValue(templateIndex, out var controlTemplate))
+                {
+                    foreach (var holeIndex in holeIndexList)
+                        controlTemplate.MarkTemplateHolesCompleted(headUsedIndex, holeIndex, new int[1, 1]);
+                }
             });
         }
 
@@ -591,7 +631,15 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
                 MainWindow.mMainWindow.ParseCmdLine(seq.CmdAbsorbAfter, false);
 
             // 标记源盘孔位完成
-            MarkSourceHoleCompleted(templateIndex, headUsedIndex, holeIndex, seq.TipChannel);
+            if (absorbMarkHoleList != null && absorbMarkHoleList.Count > 0)
+            {
+                MarkSourceHoleListCompleted(templateIndex, headUsedIndex, absorbMarkHoleList);
+                absorbMarkHoleList = null;
+            }
+            else
+            {
+                MarkSourceHoleCompleted(templateIndex, headUsedIndex, holeIndex, seq.TipChannel);
+            }
         }
 
         /// <summary>
@@ -816,7 +864,15 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
                 MainWindow.mMainWindow.ParseCmdLine(seq.CmdJetAfter, false);
 
             // 标记靶盘孔位完成
-            MarkTargetHoleCompleted(templateIndex, headUsedIndex, holeIndex, seq.TipChannel);
+            if (jetMarkHoleList != null && jetMarkHoleList.Count > 0)
+            {
+                MarkTargetHoleListCompleted(templateIndex, headUsedIndex, jetMarkHoleList);
+                jetMarkHoleList = null;
+            }
+            else
+            {
+                MarkTargetHoleCompleted(templateIndex, headUsedIndex, holeIndex, seq.TipChannel);
+            }
 
             // 是否有残余液体，有的话判断是否打回到源孔
             if (headStatusList[headUsedIndex].VolumeAbsorbMoreLeft > 0 && reJet2Source)

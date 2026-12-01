@@ -252,40 +252,56 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Window
                 }
             }
 
-            // ── 源盘 ──
+            // ── 源盘（一条Seq可能跨多个源盘吸液，每个源盘都要扫码）──
             var srcTick = 0;
             foreach (var seq in roundSeqs)
             {
                 if (seq.IsPumpLiquid) continue;
-                var srcIdx = seq.SourceTemplateIndex;
 
-                bool isEp = seq.SourceTemplateConsumableType != null &&
-                            seq.SourceTemplateConsumableType.GroupName
-                                .IndexOf("ep", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                if (!_scanItems.ContainsKey(srcIdx))
-                {
-                    srcTick++;
-                    _scanItems[srcIdx] = new SlotScanItem
+                var srcGroupList = seq.SourceGroupList != null && seq.SourceGroupList.Count > 0
+                    ? seq.SourceGroupList
+                    : new List<SeqSourceGroup>
                     {
-                        TemplateIndex = srcIdx,
-                        Title = (string)Application.Current.FindResource("TemplateSource") + srcTick,
-                        ExpectedBarcode = seq.SourceTemplateName,
-                        IsTipBox = false,
-                        IsEpRack = isEp,
-                        EpRackConsumable = isEp ? seq.SourceTemplateConsumableType : null,
-                        ScanResult = null
+                        new SeqSourceGroup
+                        {
+                            TemplateName = seq.SourceTemplateName,
+                            TemplateIndex = seq.SourceTemplateIndex,
+                            ConsumableType = seq.SourceTemplateConsumableType
+                        }
                     };
-                }
 
-                // 收集源盘EP管架各孔的引物名称
-                if (isEp && !string.IsNullOrEmpty(seq.EpTubePrimerLabel)
-                    && seq.SourceHoleIndexList.Count > 0)
+                foreach (var sg in srcGroupList)
                 {
-                    int holeIdx = seq.SourceHoleIndexList[0].OriIndex;
-                    var labels = _scanItems[srcIdx].EpTubePrimerLabels;
-                    while (labels.Count <= holeIdx) labels.Add("");
-                    labels[holeIdx] = seq.EpTubePrimerLabel;
+                    var srcIdx = sg.TemplateIndex;
+
+                    bool isEp = sg.ConsumableType != null &&
+                                sg.ConsumableType.GroupName
+                                    .IndexOf("ep", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                    if (!_scanItems.ContainsKey(srcIdx))
+                    {
+                        srcTick++;
+                        _scanItems[srcIdx] = new SlotScanItem
+                        {
+                            TemplateIndex = srcIdx,
+                            Title = (string)Application.Current.FindResource("TemplateSource") + srcTick,
+                            ExpectedBarcode = sg.TemplateName,
+                            IsTipBox = false,
+                            IsEpRack = isEp,
+                            EpRackConsumable = isEp ? sg.ConsumableType : null,
+                            ScanResult = null
+                        };
+                    }
+
+                    // 收集源盘EP管架各孔的引物名称
+                    if (isEp && !string.IsNullOrEmpty(seq.EpTubePrimerLabel)
+                        && sg.HoleIndexList.Count > 0)
+                    {
+                        int holeIdx = sg.HoleIndexList[0].OriIndex;
+                        var labels = _scanItems[srcIdx].EpTubePrimerLabels;
+                        while (labels.Count <= holeIdx) labels.Add("");
+                        labels[holeIdx] = seq.EpTubePrimerLabel;
+                    }
                 }
             }
 
@@ -311,7 +327,7 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Window
                         {
                             TemplateIndex = dstIdx,
                             Title = (string)Application.Current.FindResource("TemplateTarget") + dstTick,
-                            ExpectedBarcode = seq.TargetTemplateName,
+                            ExpectedBarcode = seq.TargetTemplateNameList.Count > i ? seq.TargetTemplateNameList[i] : seq.TargetTemplateName,
                             IsTipBox = false,
                             IsEpRack = isEp,
                             EpRackConsumable = isEp ? seq.TargetTemplateConsumableType : null,

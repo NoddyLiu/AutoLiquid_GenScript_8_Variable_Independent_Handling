@@ -38,6 +38,8 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.EntityCommon
         // public HoleIndex SourceHoleIndex = new HoleIndex();
         // 源盘孔Index （孔数为1个：1次吸液，n次喷液；孔数为多个：n次吸液，1次喷液。n为1到多）
         public List<HoleIndex> SourceHoleIndexList = new List<HoleIndex>();
+        // 源盘分组（多通道移液时，一个Seq可能跨多个源盘吸液：每项=一个源盘）
+        public List<SeqSourceGroup> SourceGroupList = new List<SeqSourceGroup>();
         // 源盘耗材类型
         public Consumable SourceTemplateConsumableType;
         // 吸液后多吸体积（微升，也可在参数界面设置量程百分比）
@@ -56,6 +58,10 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.EntityCommon
         public List<int> TargetTemplateIndexList = new List<int>();
         // 靶盘孔Index
         public List<HoleIndex> TargetHoleIndexList = new List<HoleIndex>();
+        // 靶盘盘名列表（每个靶孔一个，跨靶盘喷液时各靶盘盘名不同）
+        public List<string> TargetTemplateNameList = new List<string>();
+        // 靶盘分组（跨靶盘喷液时，一个Seq可能跨多个靶盘：每项=一个靶盘）
+        public List<SeqTargetGroup> TargetGroupList = new List<SeqTargetGroup>();
         // 靶盘耗材类型
         public Consumable TargetTemplateConsumableType;
         // 是否梯度稀释
@@ -134,5 +140,43 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.EntityCommon
         // 当源盘或靶盘为EP管架（GroupName含"ep"）时，此字段存放该行对应的引物名称（primerlabel）
         // 扫码时作为该孔EP管的期望条码
         public string EpTubePrimerLabel = "";
+    }
+
+    /// <summary>
+    /// 移液源盘分组（一组 = 一个源盘）
+    /// </summary>
+    public class SeqSourceGroup
+    {
+        // 源盘盘名
+        public string TemplateName = "";
+        // 源盘盘位Index
+        public int TemplateIndex;
+        // 源盘耗材类型
+        public Consumable ConsumableType;
+        // 本组用到的通道号（从1开始）
+        public List<int> ChannelList = new List<int>();
+        // 本组各通道对应的孔位（与ChannelList一一对应）
+        public List<HoleIndex> HoleIndexList = new List<HoleIndex>();
+        // 吸液基准孔（机械头停靠位：通道1对准的孔）
+        public HoleIndex ReferenceHoleIndex = new HoleIndex();
+    }
+
+    /// <summary>
+    /// 移液靶盘分组（一组 = 一个靶盘）
+    /// </summary>
+    public class SeqTargetGroup
+    {
+        // 靶盘盘名
+        public string TemplateName = "";
+        // 靶盘盘位Index
+        public int TemplateIndex;
+        // 靶盘耗材类型
+        public Consumable ConsumableType;
+        // 本组用到的通道号（从1开始）
+        public List<int> ChannelList = new List<int>();
+        // 本组各通道对应的孔位（与ChannelList一一对应）
+        public List<HoleIndex> HoleIndexList = new List<HoleIndex>();
+        // 喷液基准孔（通道1对准的孔：组内首行靶孔，各靶盘通用）
+        public HoleIndex ReferenceHoleIndex = new HoleIndex();
     }
 }
