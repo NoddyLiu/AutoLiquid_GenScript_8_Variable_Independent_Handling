@@ -23,7 +23,7 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
         public static int TemplateOccupyGridSpan = 2;
 
         // 枪头盒固定盘位Index
-        public static List<int> TipTemplateIndexList = new List<int> { 0, 5, 10, 15 };
+        public static List<int> TipTemplateIndexList = new List<int> { 0, 5, 10, 15, 20 };
 
         // 退枪头固定盘位Index
         //public static int ReleaseTipTemplateIndex = 20;

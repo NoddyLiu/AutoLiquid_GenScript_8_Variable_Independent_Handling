@@ -307,7 +307,7 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
                 SpeedSet(headUsedIndex, EAxis.Z, takeTipSpeedCmd, 100, true);
 
             // 取枪头高度
-            GotoHeight(multiChannels, takeTipHeight + offsetTemplate.Z, true);
+            GotoHeight(multiChannels, takeTipHeight + offsetTemplate.Z, true, false);
 
             // 重复取枪头
             for (var i = 0; i < takeTipRepeatTime; i++)
@@ -315,7 +315,7 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
                 // 重复取枪头高度
                 GotoHeight(multiChannels, takeTipRepeatHeight + offsetTemplate.Z, true);
                 // 取枪头高度
-                GotoHeight(multiChannels, takeTipHeight + offsetTemplate.Z, true);
+                GotoHeight(multiChannels, takeTipHeight + offsetTemplate.Z, true, false);
             }
 
             // 恢复Z轴速度
@@ -1839,31 +1839,74 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
         /// <param name="channels">本次使用的通道号列表（从1开始）</param>
         /// <param name="height">目标高度（mm，已含偏移量 offsetTemplate.Z）</param>
         /// <param name="isNeedManualStop">是否需要手动停止功能</param>
-        public static bool GotoHeight(List<int> channels, decimal height, bool isNeedManualStop = false)
+        /// <param name="channelsRunSameTime">各通道高度是否同时运行，否为阻隔运行</param>
+        public static bool GotoHeight(List<int> channels, decimal height, bool isNeedManualStop = false, bool channelsRunSameTime = true)
         {
             bool result = false;
             var cmd = string.Empty;
             var bigZMax = ParamsHelper.CommonSettingList[0].BigZMax;
 
-            // 逐个通道执行高度命令
             if (height > bigZMax)
             {
                 result = Za(bigZMax, isNeedManualStop);
-                foreach (var ch in channels)
-                {
-                    var temp = height;
-                    // 高度大于0时，非第一个通道需要加上偏移量
-                    if (ch > 1 && height > 0)
-                    {
-                        temp = height + ParamsHelper.Offsets.ZOffset[ch - 2];
-                    }
+                //// 逐个通道执行
+                //if (!channelsRunSameTime)
+                //{
+                //    foreach (var ch in channels)
+                //    {
+                //        var temp = height;
+                //        // 高度大于0时，非第一个通道需要加上偏移量
+                //        if (ch > 1 && height > 0)
+                //        {
+                //            temp = height + ParamsHelper.Offsets.ZOffset[ch - 2];
+                //        }
 
-                    var channelHeight = temp - bigZMax;
-                    if (result)
+                //        var channelHeight = temp - bigZMax;
+                //        if (result)
+                //        {
+                //            cmd = ObjectUtils.GetMotionCmd(HEAD_Z_AXIS_LIST[ch - 1], EActType.A, channelHeight.ToString("F2"));
+                //            result = DoCmd(cmd, isNeedManualStop) && result;
+                //        }
+                //    }
+                //}
+                //// 通道同时运行
+                //else
+                //{
+                //    foreach (var ch in channels)
+                //    {
+                //        var temp = height;
+                //        // 高度大于0时，非第一个通道需要加上偏移量
+                //        if (ch > 1 && height > 0)
+                //        {
+                //            temp = height + ParamsHelper.Offsets.ZOffset[ch - 2];
+                //        }
+
+                //        var channelHeight = temp - bigZMax;
+                //        if (result)
+                //        {
+                //            cmd += ObjectUtils.GetMotionCmd(HEAD_Z_AXIS_LIST[ch - 1], EActType.A, channelHeight.ToString("F2")) + ",";
+                //        }
+                //    }
+                //    result = DoCmd(cmd.Substring(0, cmd.Length - 1), isNeedManualStop) && result;
+                //}
+
+                var channelCommands = channels.Select(ch => GetChannelZCommand(ch, height, bigZMax)).ToList();
+                if (!channelsRunSameTime)
+                {
+                    // 逐个通道执行
+                    foreach (var channelCommand in channelCommands)
                     {
-                        cmd = ObjectUtils.GetMotionCmd(HEAD_Z_AXIS_LIST[ch - 1], EActType.A, channelHeight.ToString("F2"));
-                        result = DoCmd(cmd, isNeedManualStop) && result;
+                        if (result)
+                        {
+                            result = DoCmd(channelCommand, isNeedManualStop) && result;
+                        }
                     }
+                }
+                else if (channelCommands.Count > 0)
+                {
+                    // 通道同时运行
+                    cmd += string.Join(",", channelCommands);
+                    result = DoCmd(cmd, isNeedManualStop) && result;
                 }
             }
             else
@@ -1879,6 +1922,31 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
             return result;
         }
 
+
+        /// <summary>
+        /// 生成指定通道的 Z 轴运动指令
+        /// </summary>
+        /// <param name="channel"></param>
+        /// <param name="height"></param>
+        /// <param name="bigZMax"></param>
+        /// <returns></returns>
+        private static string GetChannelZCommand(int channel, decimal height, decimal bigZMax)
+        {
+            var channelHeight = height;
+
+            // 高度大于 0 时，非第一个通道需要加上偏移量
+            if (channel > 1 && height > 0)
+            {
+                channelHeight += ParamsHelper.Offsets.ZOffset[channel - 2];
+            }
+
+            channelHeight -= bigZMax;
+
+            return ObjectUtils.GetMotionCmd(
+                HEAD_Z_AXIS_LIST[channel - 1],
+                EActType.A,
+                channelHeight.ToString("F2"));
+        }
         /// <summary>
         /// PA（各通道P轴独立执行）
         /// </summary>
