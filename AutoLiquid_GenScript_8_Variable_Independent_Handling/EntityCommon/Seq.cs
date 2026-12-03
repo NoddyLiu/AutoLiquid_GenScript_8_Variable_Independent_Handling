@@ -40,6 +40,8 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.EntityCommon
         public List<HoleIndex> SourceHoleIndexList = new List<HoleIndex>();
         // 源盘分组（多通道移液时，一个Seq可能跨多个源盘吸液：每项=一个源盘）
         public List<SeqSourceGroup> SourceGroupList = new List<SeqSourceGroup>();
+        // 吸液动作组（一条Seq可多次吸液：源孔分散在多盘/多列时，一个动作组 = 一次吸液动作）
+        public List<SeqActionGroup> AbsorbActionList = new List<SeqActionGroup>();
         // 源盘耗材类型
         public Consumable SourceTemplateConsumableType;
         // 吸液后多吸体积（微升，也可在参数界面设置量程百分比）
@@ -62,6 +64,9 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.EntityCommon
         public List<string> TargetTemplateNameList = new List<string>();
         // 靶盘分组（跨靶盘喷液时，一个Seq可能跨多个靶盘：每项=一个靶盘）
         public List<SeqTargetGroup> TargetGroupList = new List<SeqTargetGroup>();
+        // 喷液动作组（一条Seq可多次喷液：靶孔分散在多盘/多列时，一个动作组 = 一次喷液动作）
+        public List<SeqActionGroup> JetActionList = new List<SeqActionGroup>();
+
         // 靶盘耗材类型
         public Consumable TargetTemplateConsumableType;
         // 是否梯度稀释
@@ -177,6 +182,26 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.EntityCommon
         // 本组各通道对应的孔位（与ChannelList一一对应）
         public List<HoleIndex> HoleIndexList = new List<HoleIndex>();
         // 喷液基准孔（通道1对准的孔：组内首行靶孔，各靶盘通用）
+        public HoleIndex ReferenceHoleIndex = new HoleIndex();
+    }
+
+    /// <summary>
+    /// 移液动作组（一次吸液/喷液 = 一个动作组）
+    /// 组内各通道位于同一盘、同一列，行号按“行步距”递增（384板为隔行错位），可一次完成
+    /// </summary>
+    public class SeqActionGroup
+    {
+        // 盘名
+        public string TemplateName = "";
+        // 盘位Index
+        public int TemplateIndex;
+        // 耗材类型
+        public Consumable ConsumableType;
+        // 本动作组用到的通道号（从1开始）
+        public List<int> ChannelList = new List<int>();
+        // 本动作组各通道对应的孔位（与ChannelList一一对应）
+        public List<HoleIndex> HoleIndexList = new List<HoleIndex>();
+        // 基准孔（移液头停靠位：组内最小通道对应的孔）
         public HoleIndex ReferenceHoleIndex = new HoleIndex();
     }
 }

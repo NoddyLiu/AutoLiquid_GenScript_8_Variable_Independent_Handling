@@ -1586,6 +1586,84 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                     }
                 }
                 // n吸n喷（多通道移液）
+                //else if (sourceHoleIndexList.Count > 1 && targetHoleIndexCount > 1)
+                //{
+                //    // 设置本次使用的通道（通道号 = 1..N）与各通道体积
+                //    var allChannelList = Enumerable.Range(1, sourceHoleIndexList.Count).ToList();
+                //    CmdHelper.multiChannels = allChannelList;
+                //    CmdHelper.multiChannelVolumes = volumeEachList;
+                //    // 取枪头，第一个序列必须取枪头
+                //    if (seq.IsTakeTip)
+                //        ActionTakeTip(headUsedIndex, tipTemplateAssign, tipTemplateIndex, tipTemplateConsumableType, sourceTemplateConsumableType, tipChannel);
+
+                //    // 吸液：按源盘分组逐个源盘吸液（单源盘时只有一组，行为与原来一致）
+                //    if (seq.SourceGroupList.Count > 0)
+                //    {
+                //        foreach (var sg in seq.SourceGroupList)
+                //        {
+                //            // 本组各通道的体积
+                //            var groupVolumeList = new List<decimal>();
+                //            foreach (var ch in sg.ChannelList)
+                //                groupVolumeList.Add(volumeEachList[ch - 1]);
+                //            CmdHelper.multiChannels = sg.ChannelList;
+                //            CmdHelper.multiChannelVolumes = groupVolumeList;
+                //            // 多个源盘吸液时，每组通道需要各自的前导气封
+                //            if (seq.SourceGroupList.Count > 1)
+                //                CmdHelper.headStatusList[headUsedIndex].VolumeAirLeft = 0;
+                //            // 吸液（源孔定位用本组基准孔 = 通道1对准的孔）
+                //            CmdHelper.absorbMarkHoleList = sg.HoleIndexList;
+                //            CmdHelper.AbsorbLiquid(headUsedIndex, sg.ConsumableType, targetTemplateConsumableType, sg.TemplateIndex, sg.ReferenceHoleIndex, targetTemplateIndexList[0], seq, liquidVolumeAbsorbEach, false);
+                //        }
+                //    }
+                //    else
+                //    {
+                //        // 兼容非Excel导入的序列
+                //        CmdHelper.multiChannels = allChannelList;
+                //        CmdHelper.multiChannelVolumes = volumeEachList;
+                //        CmdHelper.AbsorbLiquid(headUsedIndex, sourceTemplateConsumableType, targetTemplateConsumableType, sourceTemplateIndex, sourceHoleIndexList[0], targetTemplateIndexList[0], seq, liquidVolumeAbsorbEach, false);
+                //    }
+                //    // 更新进度条
+                //    this.ControlProgressBar.IncreaseProgressBar(percentEachStep);
+
+                //    // 喷液：按靶盘分组逐个靶盘喷液
+                //    //   （单靶盘时只有一组 = 一次喷完所有通道；多靶盘时每盘只喷属于该盘的通道）
+                //    var jetTargetGroupList = seq.TargetGroupList.Count > 0
+                //        ? seq.TargetGroupList
+                //        : new List<SeqTargetGroup>
+                //        {
+                //            new SeqTargetGroup
+                //            {
+                //                TemplateName = seq.TargetTemplateName,
+                //                TemplateIndex = targetTemplateIndexList[0],
+                //                ConsumableType = targetTemplateConsumableType,
+                //                ChannelList = allChannelList,
+                //                HoleIndexList = targetHoleIndexList,
+                //                ReferenceHoleIndex = targetHoleIndexList[0]
+                //            }
+                //        };
+                //    for (var gi = 0; gi < jetTargetGroupList.Count; gi++)
+                //    {
+                //        var tg = jetTargetGroupList[gi];
+                //        // 本组各通道的体积
+                //        var groupVolumeList = new List<decimal>();
+                //        foreach (var ch in tg.ChannelList)
+                //            groupVolumeList.Add(volumeEachList[ch - 1]);
+                //        CmdHelper.multiChannels = tg.ChannelList;
+                //        CmdHelper.multiChannelVolumes = groupVolumeList;
+                //        // 标记本组实际使用的靶孔
+                //        CmdHelper.jetMarkHoleList = tg.HoleIndexList;
+                //        // 最后一组喷完才退枪头
+                //        var releaseTip = gi == jetTargetGroupList.Count - 1 && seq.IsReleaseTip;
+                //        // 喷液（靶孔定位用基准孔 = 通道1对准的孔，各靶盘通用）
+                //        CmdHelper.JetSingleLiquid(headUsedIndex, sourceTemplateConsumableType, sourceTemplateIndex, sourceHoleIndexList[0], tg.ConsumableType,
+                //            seqNext?.SourceTemplateConsumableType, releaseTip,
+                //            tg.TemplateIndex, tg.ReferenceHoleIndex, seq, liquidVolumeAbsorbEach, reJet2Source);
+                //    }
+                //    // 喷液后恢复全部通道
+                //    CmdHelper.multiChannels = allChannelList;
+                //    CmdHelper.multiChannelVolumes = volumeEachList;
+                //}
+                // n吸n喷（多通道移液）
                 else if (sourceHoleIndexList.Count > 1 && targetHoleIndexCount > 1)
                 {
                     // 设置本次使用的通道（通道号 = 1..N）与各通道体积
@@ -1596,23 +1674,24 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                     if (seq.IsTakeTip)
                         ActionTakeTip(headUsedIndex, tipTemplateAssign, tipTemplateIndex, tipTemplateConsumableType, sourceTemplateConsumableType, tipChannel);
 
-                    // 吸液：按源盘分组逐个源盘吸液（单源盘时只有一组，行为与原来一致）
-                    if (seq.SourceGroupList.Count > 0)
+                    // 吸液：按吸液动作组逐组吸液（源孔分散在多盘/多列时 → 多次吸液）
+                    if (seq.AbsorbActionList.Count > 0)
                     {
-                        foreach (var sg in seq.SourceGroupList)
+                        foreach (var ag in seq.AbsorbActionList)
                         {
                             // 本组各通道的体积
                             var groupVolumeList = new List<decimal>();
-                            foreach (var ch in sg.ChannelList)
+                            foreach (var ch in ag.ChannelList)
                                 groupVolumeList.Add(volumeEachList[ch - 1]);
-                            CmdHelper.multiChannels = sg.ChannelList;
+                            CmdHelper.multiChannels = ag.ChannelList;
                             CmdHelper.multiChannelVolumes = groupVolumeList;
-                            // 多个源盘吸液时，每组通道需要各自的前导气封
-                            if (seq.SourceGroupList.Count > 1)
+                            // 多次吸液时，每组通道需要各自的前导气封
+                            if (seq.AbsorbActionList.Count > 1)
                                 CmdHelper.headStatusList[headUsedIndex].VolumeAirLeft = 0;
-                            // 吸液（源孔定位用本组基准孔 = 通道1对准的孔）
-                            CmdHelper.absorbMarkHoleList = sg.HoleIndexList;
-                            CmdHelper.AbsorbLiquid(headUsedIndex, sg.ConsumableType, targetTemplateConsumableType, sg.TemplateIndex, sg.ReferenceHoleIndex, targetTemplateIndexList[0], seq, liquidVolumeAbsorbEach, false);
+                            // 标记本组实际使用的源孔
+                            CmdHelper.absorbMarkHoleList = ag.HoleIndexList;
+                            // 吸液（源孔定位用本组基准孔 + Y偏移，保证各通道对准各自源孔）
+                            CmdHelper.AbsorbLiquid(headUsedIndex, ag.ConsumableType, targetTemplateConsumableType, ag.TemplateIndex, ag.ReferenceHoleIndex, targetTemplateIndexList[0], seq, liquidVolumeAbsorbEach, false);
                         }
                     }
                     else
@@ -1625,13 +1704,12 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                     // 更新进度条
                     this.ControlProgressBar.IncreaseProgressBar(percentEachStep);
 
-                    // 喷液：按靶盘分组逐个靶盘喷液
-                    //   （单靶盘时只有一组 = 一次喷完所有通道；多靶盘时每盘只喷属于该盘的通道）
-                    var jetTargetGroupList = seq.TargetGroupList.Count > 0
-                        ? seq.TargetGroupList
-                        : new List<SeqTargetGroup>
+                    // 喷液：按喷液动作组逐组喷液（靶孔对齐 → 一次喷完；不对齐 → 逐通道喷）
+                    var jetActionList = seq.JetActionList.Count > 0
+                        ? seq.JetActionList
+                        : new List<SeqActionGroup>
                         {
-                            new SeqTargetGroup
+                            new SeqActionGroup
                             {
                                 TemplateName = seq.TargetTemplateName,
                                 TemplateIndex = targetTemplateIndexList[0],
@@ -1641,25 +1719,25 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                                 ReferenceHoleIndex = targetHoleIndexList[0]
                             }
                         };
-                    for (var gi = 0; gi < jetTargetGroupList.Count; gi++)
+                    for (var gi = 0; gi < jetActionList.Count; gi++)
                     {
-                        var tg = jetTargetGroupList[gi];
+                        var jg = jetActionList[gi];
                         // 本组各通道的体积
                         var groupVolumeList = new List<decimal>();
-                        foreach (var ch in tg.ChannelList)
+                        foreach (var ch in jg.ChannelList)
                             groupVolumeList.Add(volumeEachList[ch - 1]);
-                        CmdHelper.multiChannels = tg.ChannelList;
+                        CmdHelper.multiChannels = jg.ChannelList;
                         CmdHelper.multiChannelVolumes = groupVolumeList;
                         // 标记本组实际使用的靶孔
-                        CmdHelper.jetMarkHoleList = tg.HoleIndexList;
+                        CmdHelper.jetMarkHoleList = jg.HoleIndexList;
                         // 最后一组喷完才退枪头
-                        var releaseTip = gi == jetTargetGroupList.Count - 1 && seq.IsReleaseTip;
-                        // 喷液（靶孔定位用基准孔 = 通道1对准的孔，各靶盘通用）
-                        CmdHelper.JetSingleLiquid(headUsedIndex, sourceTemplateConsumableType, sourceTemplateIndex, sourceHoleIndexList[0], tg.ConsumableType,
+                        var releaseTip = gi == jetActionList.Count - 1 && seq.IsReleaseTip;
+                        // 喷液（靶孔定位用基准孔 + Y偏移，保证各通道对准各自靶孔）
+                        CmdHelper.JetSingleLiquid(headUsedIndex, sourceTemplateConsumableType, sourceTemplateIndex, sourceHoleIndexList[0], jg.ConsumableType,
                             seqNext?.SourceTemplateConsumableType, releaseTip,
-                            tg.TemplateIndex, tg.ReferenceHoleIndex, seq, liquidVolumeAbsorbEach, reJet2Source);
+                            jg.TemplateIndex, jg.ReferenceHoleIndex, seq, liquidVolumeAbsorbEach, reJet2Source);
                     }
-                    // 喷液后恢复全部通道
+                    // 喷液后恢复全部通道（退枪头时要把本次取的所有枪头都退掉）
                     CmdHelper.multiChannels = allChannelList;
                     CmdHelper.multiChannelVolumes = volumeEachList;
                 }
@@ -1864,64 +1942,232 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                     return false;
                 }
 
+                //// ══════════════════════════════════════════════════════════════
+                //// ── 分组：可以一次执行的行合并为一个多通道移液组（= 1 条Seq）──
+                ////   合并规则：
+                ////     ①源孔整体连续（跨源盘也算，只看孔位连续：例 A06→B06→C06）
+                ////     ②靶孔整体连续（跨靶盘也算，只看孔位连续：例 A01→B01→C01）
+                ////     ③源盘换盘时耗材类型必须相同；靶盘换盘时耗材类型必须相同
+                ////     ④通道数不超过移液头通道数
+                ////   ⇒ 同一靶盘可跨 1~8 个源盘合成 1 条Seq（一次吸液 → 一次喷液）
+                ////   ⇒ 同一源盘可跨 1~8 个靶盘合成 1 条Seq（一次吸液 → 逐盘喷液）
+                //// ══════════════════════════════════════════════════════════════
+                //var maxChannelCount = ParamsHelper.HeadList[headUsedIndex].ChannelRow * ParamsHelper.HeadList[headUsedIndex].ChannelCol;
+                //// groupRowIndexList[组号] = 该组包含的行下标
+                //var groupRowIndexList = new List<List<int>>();
+                //{
+                //    var currentGroup = new List<int>();
+                //    for (int i = 0; i < dataRows.Count; i++)
+                //    {
+                //        var cur = dataRows[i];
+                //        if (currentGroup.Count > 0)
+                //        {
+                //            var prev = dataRows[currentGroup[currentGroup.Count - 1]];
+                //            bool canExtend = true;
+                //            // ④通道数超限
+                //            if (currentGroup.Count >= maxChannelCount)
+                //                canExtend = false;
+                //            // ①源孔必须整体连续（跨源盘也算）
+                //            if (!IsVerticalAdjacentHole(prev.srcPos, cur.srcPos))
+                //                canExtend = false;
+                //            // ②靶孔必须整体连续（跨靶盘也算）
+                //            if (!IsVerticalAdjacentHole(prev.dstPos, cur.dstPos))
+                //                canExtend = false;
+                //            // ③源盘换盘时，耗材类型必须相同
+                //            if (!prev.srcLabel.Equals(cur.srcLabel) &&
+                //                !string.Equals(prev.srcType, cur.srcType, StringComparison.OrdinalIgnoreCase))
+                //                canExtend = false;
+                //            // ③靶盘换盘时，耗材类型必须相同
+                //            if (!prev.dstLabel.Equals(cur.dstLabel) &&
+                //                !string.Equals(prev.dstType, cur.dstType, StringComparison.OrdinalIgnoreCase))
+                //                canExtend = false;
+                //            if (!canExtend)
+                //            {
+                //                groupRowIndexList.Add(currentGroup);
+                //                currentGroup = new List<int>();
+                //            }
+                //        }
+                //        currentGroup.Add(i);
+                //    }
+                //    if (currentGroup.Count > 0)
+                //        groupRowIndexList.Add(currentGroup);
+                //}
+
+                //// 盘名 → 耗材类型（同一盘名的类型已在前面的校验中保证一致）
+                //var labelTypeMap = new Dictionary<string, string>();
+                //foreach (var r in dataRows)
+                //{
+                //    if (!labelTypeMap.ContainsKey(r.srcLabel)) labelTypeMap[r.srcLabel] = r.srcType;
+                //    if (!labelTypeMap.ContainsKey(r.dstLabel)) labelTypeMap[r.dstLabel] = r.dstType;
+                //}
                 // ══════════════════════════════════════════════════════════════
-                // ── 分组：可以一次执行的行合并为一个多通道移液组（= 1 条Seq）──
-                //   合并规则：
-                //     ①源孔整体连续（跨源盘也算，只看孔位连续：例 A06→B06→C06）
-                //     ②靶孔整体连续（跨靶盘也算，只看孔位连续：例 A01→B01→C01）
-                //     ③源盘换盘时耗材类型必须相同；靶盘换盘时耗材类型必须相同
-                //     ④通道数不超过移液头通道数
-                //   ⇒ 同一靶盘可跨 1~8 个源盘合成 1 条Seq（一次吸液 → 一次喷液）
-                //   ⇒ 同一源盘可跨 1~8 个靶盘合成 1 条Seq（一次吸液 → 逐盘喷液）
+                // ── 耗材类型解析（盘名 → 耗材类型）──
+                //   与原逻辑一致：类型名与参数里的组名完全匹配（区分大小写）
+                // ══════════════════════════════════════════════════════════════
+                var srcConsumableMap = new Dictionary<string, Consumable>();
+                var dstConsumableMap = new Dictionary<string, Consumable>();
+                foreach (var r in dataRows)
+                {
+                    // 源盘耗材类型
+                    if (!srcConsumableMap.ContainsKey(r.srcLabel))
+                    {
+                        var c = ConsumableHelper.GetConsumableType(headUsedIndex, r.srcType, false);
+                        if (c == null)
+                        {
+                            Dispatcher.Invoke(() => MessageBox.Show(
+                                (string)this.FindResource("Prompt_Import_Excel_Group_Name_Not_Exist")));
+                            return false;
+                        }
+                        srcConsumableMap[r.srcLabel] = c;
+                    }
+                    // 靶盘耗材类型
+                    if (!dstConsumableMap.ContainsKey(r.dstLabel))
+                    {
+                        var c = ConsumableHelper.GetConsumableType(headUsedIndex, r.dstType, false);
+                        if (c == null)
+                        {
+                            Dispatcher.Invoke(() => MessageBox.Show(
+                                (string)this.FindResource("Prompt_Import_Excel_Group_Name_Not_Exist")));
+                            return false;
+                        }
+                        dstConsumableMap[r.dstLabel] = c;
+                    }
+                }
+
+                // ══════════════════════════════════════════════════════════════
+                // ── 移液头通道几何 ──
+                //   通道沿Y轴（孔位字母行方向）排列，通道1在基准位，通道c依次向下排开
+                //   行步距（通道间距 ÷ 耗材行孔距）：
+                //     ①变距耗材（VariableDistanceStep≠0，如EP管架）：孔距>9mm，
+                //       变距后通道间距=该耗材孔距 → 步距1，逐行直接对齐，不错位
+                //     ②不变距耗材：通道间距=移液头最小间距 ChannelStep(9mm)
+                //       384板(4.5mm) → 9/4.5=2 → 通道隔行（错位移液）
+                //       96板(9mm)   → 9/9=1   → 通道逐行
+                // ══════════════════════════════════════════════════════════════
+                // 通道实际间距(mm)
+                decimal GetChannelSpacing(Consumable c)
+                {
+                    // 变距耗材：变距后通道间距 = 该耗材孔距
+                    if (c.VariableDistanceStep != 0) return c.HoleStep.Y;
+                    // 不变距耗材：移液头最小间距
+                    return ParamsHelper.HeadList[headUsedIndex].ChannelStep;
+                }
+                // 行步距（整数倍）；0 = 该耗材不能多通道
+                int GetRowStep(Consumable c)
+                {
+                    if (c.HoleStep.Y <= 0) return 0;
+                    // 变距耗材：变距后通道间距=孔距 → 步距1，直接对齐
+                    if (c.VariableDistanceStep != 0) return 1;
+                    var ratio = ParamsHelper.HeadList[headUsedIndex].ChannelStep / c.HoleStep.Y;
+                    if (ratio < 1) return 0;
+                    if (Math.Abs(ratio - Math.Round(ratio)) > 0.0001m) return 0;
+                    return (int)Math.Round(ratio);
+                }
+                // 通道排布方向：取枪头顺序“从上到下”为 +1
+                int GetChannelRowSign()
+                {
+                    return ParamsHelper.CommonSettingList[headUsedIndex].TakeTipLeft2Right ? 1 : -1;
+                }
+                // 通道channel相对基准孔的Y偏移（单位：孔行数，可为小数）
+                decimal GetChannelYOffset(Consumable c, int channel)
+                {
+                    if (c.HoleStep.Y <= 0) return 0;
+                    return -(channel - 1) * GetChannelSpacing(c) / c.HoleStep.Y * GetChannelRowSign();
+                }
+                // 解析孔位 → 行index（字母）、列index（数字）
+                bool TryParseHolePos(string holePos, Consumable c, out int rowIndex, out int colIndex)
+                {
+                    rowIndex = 0; colIndex = 0;
+                    if (string.IsNullOrEmpty(holePos) || holePos.Length < 2) return false;
+                    if (!int.TryParse(holePos.Substring(1), out var num)) return false;
+                    rowIndex = char.ToUpper(holePos[0]) - 'A';
+                    colIndex = num - 1;
+                    return rowIndex >= 0 && rowIndex < c.RowCount && colIndex >= 0 && colIndex < c.ColCount;
+                }
+
+                // ══════════════════════════════════════════════════════════════
+                // ── 分组：一条Seq = 一次取枪头（最多8个通道）──
+                //   ①优先“多通道对齐”：靶孔同盘同列、行号等差=行步距 → 一次喷完
+                //      例：384板 A01/C01/E01…（步距2）→ 通道1~8隔行错位一次喷完
+                //      例：96板 A01/B01/C01…（步距1）→ 通道1~6一次喷完
+                //      例：EP管架 A1/B1…（变距后步距1）→ 通道1~2一次喷完
+                //   ②靶孔无法对齐（同行多列等横向排列）→ 逐通道单吸单喷
+                //      （仍然一次取N个枪头，各通道独立使用）
                 // ══════════════════════════════════════════════════════════════
                 var maxChannelCount = ParamsHelper.HeadList[headUsedIndex].ChannelRow * ParamsHelper.HeadList[headUsedIndex].ChannelCol;
-                // groupRowIndexList[组号] = 该组包含的行下标
+                // groupRowIndexList[组号] = 该组包含的行下标（顺序 = 通道顺序）
                 var groupRowIndexList = new List<List<int>>();
                 {
-                    var currentGroup = new List<int>();
+                    var used = new bool[dataRows.Count];
+                    var groupAnchorIndexList = new List<int>();
+                    // ①多通道对齐分组
                     for (int i = 0; i < dataRows.Count; i++)
                     {
-                        var cur = dataRows[i];
-                        if (currentGroup.Count > 0)
+                        if (used[i]) continue;
+                        var anchor = dataRows[i];
+                        var dstC = dstConsumableMap[anchor.dstLabel];
+                        var dstStep = GetRowStep(dstC);
+                        if (dstStep <= 0) continue;
+                        if (!TryParseHolePos(anchor.dstPos, dstC, out var aRow, out var aCol)) continue;
+                        var sign = GetChannelRowSign();
+                        var group = new List<int>();
+                        for (int ch = 1; ch <= maxChannelCount; ch++)
                         {
-                            var prev = dataRows[currentGroup[currentGroup.Count - 1]];
-                            bool canExtend = true;
-                            // ④通道数超限
-                            if (currentGroup.Count >= maxChannelCount)
-                                canExtend = false;
-                            // ①源孔必须整体连续（跨源盘也算）
-                            if (!IsVerticalAdjacentHole(prev.srcPos, cur.srcPos))
-                                canExtend = false;
-                            // ②靶孔必须整体连续（跨靶盘也算）
-                            if (!IsVerticalAdjacentHole(prev.dstPos, cur.dstPos))
-                                canExtend = false;
-                            // ③源盘换盘时，耗材类型必须相同
-                            if (!prev.srcLabel.Equals(cur.srcLabel) &&
-                                !string.Equals(prev.srcType, cur.srcType, StringComparison.OrdinalIgnoreCase))
-                                canExtend = false;
-                            // ③靶盘换盘时，耗材类型必须相同
-                            if (!prev.dstLabel.Equals(cur.dstLabel) &&
-                                !string.Equals(prev.dstType, cur.dstType, StringComparison.OrdinalIgnoreCase))
-                                canExtend = false;
-                            if (!canExtend)
+                            var wantRow = aRow + (ch - 1) * dstStep * sign;
+                            if (wantRow < 0 || wantRow >= dstC.RowCount) break;
+                            var found = -1;
+                            for (int j = 0; j < dataRows.Count; j++)
                             {
-                                groupRowIndexList.Add(currentGroup);
-                                currentGroup = new List<int>();
+                                if (used[j]) continue;
+                                var r = dataRows[j];
+                                if (!r.dstLabel.Equals(anchor.dstLabel)) continue;
+                                if (!TryParseHolePos(r.dstPos, dstC, out var rr, out var cc)) continue;
+                                if (rr == wantRow && cc == aCol) { found = j; break; }
                             }
+                            if (found < 0) break;
+                            used[found] = true;
+                            group.Add(found);
                         }
-                        currentGroup.Add(i);
+                        // 2行以上才算多通道分组（1行的留给逐通道分组）
+                        if (group.Count >= 2)
+                        {
+                            groupRowIndexList.Add(group);
+                            groupAnchorIndexList.Add(i);
+                        }
+                        else
+                        {
+                            foreach (var gi in group) used[gi] = false;
+                        }
                     }
-                    if (currentGroup.Count > 0)
-                        groupRowIndexList.Add(currentGroup);
+                    // ②剩余行（无法对齐）→ 逐通道分组（按Excel顺序，每组最多8行）
+                    var singleGroup = new List<int>();
+                    for (int i = 0; i < dataRows.Count; i++)
+                    {
+                        if (used[i]) continue;
+                        used[i] = true;
+                        singleGroup.Add(i);
+                        if (singleGroup.Count >= maxChannelCount)
+                        {
+                            groupRowIndexList.Add(singleGroup);
+                            groupAnchorIndexList.Add(i);
+                            singleGroup = new List<int>();
+                        }
+                    }
+                    if (singleGroup.Count > 0)
+                    {
+                        groupRowIndexList.Add(singleGroup);
+                        groupAnchorIndexList.Add(dataRows.Count);
+                    }
+                    // 按锚点顺序排列（保持Excel大致顺序）
+                    var order = Enumerable.Range(0, groupRowIndexList.Count)
+                                         .OrderBy(x => groupAnchorIndexList[x]).ToList();
+                    groupRowIndexList = order.Select(x => groupRowIndexList[x]).ToList();
                 }
 
                 // 盘名 → 耗材类型（同一盘名的类型已在前面的校验中保证一致）
                 var labelTypeMap = new Dictionary<string, string>();
-                foreach (var r in dataRows)
-                {
-                    if (!labelTypeMap.ContainsKey(r.srcLabel)) labelTypeMap[r.srcLabel] = r.srcType;
-                    if (!labelTypeMap.ContainsKey(r.dstLabel)) labelTypeMap[r.dstLabel] = r.dstType;
-                }
+                foreach (var kv in srcConsumableMap) labelTypeMap[kv.Key] = kv.Value.GroupName;
+                foreach (var kv in dstConsumableMap) labelTypeMap[kv.Key] = kv.Value.GroupName;
 
                 // 取某一组涉及的全部盘（源盘、靶盘都可能有多个）
                 // 注意顺序：先排所有源盘，再排所有靶盘（与原逻辑一致，界面盘位顺序不变）
@@ -2242,20 +2488,22 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                         var plateMap = roundPlateTemplateIndexMap[round - 1];
                         int tipTemplateIndex = groupTipTemplateIndex[groupIndex];
 
-                        var srcConsumableType = ConsumableHelper.GetConsumableType(headUsedIndex, row.srcType, false);
-                        if (srcConsumableType == null)
-                        {
-                            Dispatcher.Invoke(() => MessageBox.Show(
-                                (string)this.FindResource("Prompt_Import_Excel_Group_Name_Not_Exist")));
-                            return false;
-                        }
-                        var dstConsumableType = ConsumableHelper.GetConsumableType(headUsedIndex, row.dstType, false);
-                        if (dstConsumableType == null)
-                        {
-                            Dispatcher.Invoke(() => MessageBox.Show(
-                                (string)this.FindResource("Prompt_Import_Excel_Group_Name_Not_Exist")));
-                            return false;
-                        }
+                        //var srcConsumableType = ConsumableHelper.GetConsumableType(headUsedIndex, row.srcType, false);
+                        //if (srcConsumableType == null)
+                        //{
+                        //    Dispatcher.Invoke(() => MessageBox.Show(
+                        //        (string)this.FindResource("Prompt_Import_Excel_Group_Name_Not_Exist")));
+                        //    return false;
+                        //}
+                        //var dstConsumableType = ConsumableHelper.GetConsumableType(headUsedIndex, row.dstType, false);
+                        //if (dstConsumableType == null)
+                        //{
+                        //    Dispatcher.Invoke(() => MessageBox.Show(
+                        //        (string)this.FindResource("Prompt_Import_Excel_Group_Name_Not_Exist")));
+                        //    return false;
+                        //}
+                        var srcConsumableType = srcConsumableMap[row.srcLabel];
+                        var dstConsumableType = dstConsumableMap[row.dstLabel];
 
                         // 防御性检查：确保本轮 plateMap 包含 src 与 dst
                         if (!plateMap.ContainsKey(row.srcLabel) || !plateMap.ContainsKey(row.dstLabel))
@@ -2267,7 +2515,77 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                         int sourceTemplateIndex = plateMap[row.srcLabel];
                         int targetTemplateIndex = plateMap[row.dstLabel];
 
-                        // 源孔、靶孔、体积
+                        //// 源孔、靶孔、体积
+                        //var sourceHoleIndexList = new List<HoleIndex>();
+                        //var targetHoleIndexList = new List<HoleIndex>();
+                        //var volumeEachList = new List<Volume>();
+                        //// 每个靶孔对应的靶盘盘位Index、盘名（跨靶盘时各靶盘不同）
+                        //var targetTemplateIndexList = new List<int>();
+                        //var targetTemplateNameList = new List<string>();
+                        //// 源盘分组（一个Seq可能跨多个源盘吸液）
+                        //var sourceGroupList = new List<SeqSourceGroup>();
+                        //// 靶盘分组（一个Seq可能跨多个靶盘喷液）
+                        //var targetGroupList = new List<SeqTargetGroup>();
+                        //// 基准孔位置：组内首行的源孔、靶孔（各盘通用，通道1对准它）
+                        ////   例：首行源孔 A06 → 基准孔 A06；首行靶孔 A01 → 基准孔 A01
+                        //var refSrcHolePosStr = dataRows[rowIndexList[0]].srcPos;
+                        //var refDstHolePosStr = dataRows[rowIndexList[0]].dstPos;
+                        //SeqSourceGroup currentSourceGroup = null;
+                        //SeqTargetGroup currentTargetGroup = null;
+                        //string currentSrcLabel = "";
+                        //string currentDstLabel = "";
+                        //int channelNo = 0;
+                        //foreach (var ri in rowIndexList)
+                        //{
+                        //    var r = dataRows[ri];
+                        //    var srcHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, srcConsumableType, r.srcPos);
+                        //    var dstHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, dstConsumableType, r.dstPos);
+                        //    sourceHoleIndexList.Add(srcHoleIndex);
+                        //    targetHoleIndexList.Add(dstHoleIndex);
+                        //    volumeEachList.Add(new Volume { Original = r.volume });
+                        //    targetTemplateIndexList.Add(plateMap[r.dstLabel]);
+                        //    targetTemplateNameList.Add(r.dstLabel);
+                        //    channelNo++;
+                        //    // 源盘变了 → 新建一个源盘分组
+                        //    if (!currentSrcLabel.Equals(r.srcLabel))
+                        //    {
+                        //        currentSrcLabel = r.srcLabel;
+                        //        currentSourceGroup = new SeqSourceGroup
+                        //        {
+                        //            TemplateName = r.srcLabel,
+                        //            TemplateIndex = plateMap[r.srcLabel],
+                        //            ConsumableType = srcConsumableType,
+                        //        };
+                        //        sourceGroupList.Add(currentSourceGroup);
+                        //    }
+                        //    currentSourceGroup.ChannelList.Add(channelNo);
+                        //    currentSourceGroup.HoleIndexList.Add(srcHoleIndex);
+                        //    // 靶盘变了 → 新建一个靶盘分组
+                        //    if (!currentDstLabel.Equals(r.dstLabel))
+                        //    {
+                        //        currentDstLabel = r.dstLabel;
+                        //        currentTargetGroup = new SeqTargetGroup
+                        //        {
+                        //            TemplateName = r.dstLabel,
+                        //            TemplateIndex = plateMap[r.dstLabel],
+                        //            ConsumableType = dstConsumableType,
+                        //        };
+                        //        targetGroupList.Add(currentTargetGroup);
+                        //    }
+                        //    currentTargetGroup.ChannelList.Add(channelNo);
+                        //    currentTargetGroup.HoleIndexList.Add(dstHoleIndex);
+                        //}
+                        //// 每个源盘分组的吸液基准孔（通道1对准的孔，各源盘通用）
+                        //foreach (var sg in sourceGroupList)
+                        //{
+                        //    sg.ReferenceHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, sg.ConsumableType, refSrcHolePosStr);
+                        //}
+                        //// 每个靶盘分组的喷液基准孔（通道1对准的孔，各靶盘通用）
+                        //foreach (var tg in targetGroupList)
+                        //{
+                        //    tg.ReferenceHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, tg.ConsumableType, refDstHolePosStr);
+                        //}
+                        // 源孔、靶孔、体积（按通道顺序：通道号 = 组内行顺序）
                         var sourceHoleIndexList = new List<HoleIndex>();
                         var targetHoleIndexList = new List<HoleIndex>();
                         var volumeEachList = new List<Volume>();
@@ -2278,64 +2596,149 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                         var sourceGroupList = new List<SeqSourceGroup>();
                         // 靶盘分组（一个Seq可能跨多个靶盘喷液）
                         var targetGroupList = new List<SeqTargetGroup>();
-                        // 基准孔位置：组内首行的源孔、靶孔（各盘通用，通道1对准它）
-                        //   例：首行源孔 A06 → 基准孔 A06；首行靶孔 A01 → 基准孔 A01
-                        var refSrcHolePosStr = dataRows[rowIndexList[0]].srcPos;
-                        var refDstHolePosStr = dataRows[rowIndexList[0]].dstPos;
-                        SeqSourceGroup currentSourceGroup = null;
-                        SeqTargetGroup currentTargetGroup = null;
-                        string currentSrcLabel = "";
-                        string currentDstLabel = "";
+                        // 吸液动作组（一次吸液 = 一个动作组）
+                        var absorbActionList = new List<SeqActionGroup>();
+                        // 喷液动作组（一次喷液 = 一个动作组）
+                        var jetActionList = new List<SeqActionGroup>();
+
                         int channelNo = 0;
                         foreach (var ri in rowIndexList)
                         {
                             var r = dataRows[ri];
-                            var srcHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, srcConsumableType, r.srcPos);
-                            var dstHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, dstConsumableType, r.dstPos);
+                            var srcC = srcConsumableMap[r.srcLabel];
+                            var dstC = dstConsumableMap[r.dstLabel];
+                            var srcHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, srcC, r.srcPos);
+                            var dstHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, dstC, r.dstPos);
                             sourceHoleIndexList.Add(srcHoleIndex);
                             targetHoleIndexList.Add(dstHoleIndex);
                             volumeEachList.Add(new Volume { Original = r.volume });
                             targetTemplateIndexList.Add(plateMap[r.dstLabel]);
                             targetTemplateNameList.Add(r.dstLabel);
                             channelNo++;
-                            // 源盘变了 → 新建一个源盘分组
-                            if (!currentSrcLabel.Equals(r.srcLabel))
+                            // 源盘分组（按盘分组，用于界面显示）
+                            var sg = sourceGroupList.FirstOrDefault(x => x.TemplateName.Equals(r.srcLabel));
+                            if (sg == null)
                             {
-                                currentSrcLabel = r.srcLabel;
-                                currentSourceGroup = new SeqSourceGroup
+                                sg = new SeqSourceGroup
                                 {
                                     TemplateName = r.srcLabel,
                                     TemplateIndex = plateMap[r.srcLabel],
-                                    ConsumableType = srcConsumableType,
+                                    ConsumableType = srcC,
                                 };
-                                sourceGroupList.Add(currentSourceGroup);
+                                sourceGroupList.Add(sg);
                             }
-                            currentSourceGroup.ChannelList.Add(channelNo);
-                            currentSourceGroup.HoleIndexList.Add(srcHoleIndex);
-                            // 靶盘变了 → 新建一个靶盘分组
-                            if (!currentDstLabel.Equals(r.dstLabel))
+                            sg.ChannelList.Add(channelNo);
+                            sg.HoleIndexList.Add(srcHoleIndex);
+                            // 靶盘分组（按盘分组，用于界面显示）
+                            var tg = targetGroupList.FirstOrDefault(x => x.TemplateName.Equals(r.dstLabel));
+                            if (tg == null)
                             {
-                                currentDstLabel = r.dstLabel;
-                                currentTargetGroup = new SeqTargetGroup
+                                tg = new SeqTargetGroup
                                 {
                                     TemplateName = r.dstLabel,
                                     TemplateIndex = plateMap[r.dstLabel],
-                                    ConsumableType = dstConsumableType,
+                                    ConsumableType = dstC,
                                 };
-                                targetGroupList.Add(currentTargetGroup);
+                                targetGroupList.Add(tg);
                             }
-                            currentTargetGroup.ChannelList.Add(channelNo);
-                            currentTargetGroup.HoleIndexList.Add(dstHoleIndex);
+                            tg.ChannelList.Add(channelNo);
+                            tg.HoleIndexList.Add(dstHoleIndex);
                         }
-                        // 每个源盘分组的吸液基准孔（通道1对准的孔，各源盘通用）
-                        foreach (var sg in sourceGroupList)
+
+                        // ── 吸液动作组：同盘同列、且 行差=(通道差)×行步距 的通道 → 一次吸液 ──
                         {
-                            sg.ReferenceHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, sg.ConsumableType, refSrcHolePosStr);
+                            var usedCh = new bool[channelNo + 1];
+                            for (int ch = 1; ch <= channelNo; ch++)
+                            {
+                                if (usedCh[ch]) continue;
+                                usedCh[ch] = true;
+                                var chRow = dataRows[rowIndexList[ch - 1]];
+                                var srcC = srcConsumableMap[chRow.srcLabel];
+                                var srcStep = GetRowStep(srcC);
+                                var sign = GetChannelRowSign();
+                                var posOk = TryParseHolePos(chRow.srcPos, srcC, out var c0Row, out var c0Col);
+                                var gun = new List<int> { ch };
+                                if (srcStep > 0 && posOk)
+                                {
+                                    for (int ch2 = ch + 1; ch2 <= channelNo; ch2++)
+                                    {
+                                        if (usedCh[ch2]) continue;
+                                        var chRow2 = dataRows[rowIndexList[ch2 - 1]];
+                                        if (!chRow2.srcLabel.Equals(chRow.srcLabel)) continue;
+                                        if (!TryParseHolePos(chRow2.srcPos, srcC, out var c2Row, out var c2Col)) continue;
+                                        if (c2Col != c0Col) continue;
+                                        if (c2Row - c0Row != (ch2 - ch) * srcStep * sign) continue;
+                                        gun.Add(ch2);
+                                        usedCh[ch2] = true;
+                                    }
+                                }
+                                var absorbAction = new SeqActionGroup
+                                {
+                                    TemplateName = chRow.srcLabel,
+                                    TemplateIndex = plateMap[chRow.srcLabel],
+                                    ConsumableType = srcC,
+                                };
+                                foreach (var gch in gun)
+                                {
+                                    absorbAction.ChannelList.Add(gch);
+                                    absorbAction.HoleIndexList.Add(sourceHoleIndexList[gch - 1]);
+                                }
+                                // 基准孔 = 最小通道对应的孔；Y偏移 = 让最小通道对准基准孔
+                                absorbAction.ReferenceHoleIndex = new HoleIndex
+                                {
+                                    OriIndex = sourceHoleIndexList[gun[0] - 1].OriIndex,
+                                    YHoleOffset = GetChannelYOffset(srcC, gun[0])
+                                };
+                                absorbActionList.Add(absorbAction);
+                            }
                         }
-                        // 每个靶盘分组的喷液基准孔（通道1对准的孔，各靶盘通用）
-                        foreach (var tg in targetGroupList)
+
+                        // ── 喷液动作组：同盘同列、且 行差=(通道差)×行步距 的通道 → 一次喷液 ──
                         {
-                            tg.ReferenceHoleIndex = ConsumableHelper.GetHoleIndex(headUsedIndex, tg.ConsumableType, refDstHolePosStr);
+                            var usedCh = new bool[channelNo + 1];
+                            for (int ch = 1; ch <= channelNo; ch++)
+                            {
+                                if (usedCh[ch]) continue;
+                                usedCh[ch] = true;
+                                var chRow = dataRows[rowIndexList[ch - 1]];
+                                var dstC = dstConsumableMap[chRow.dstLabel];
+                                var dstStep = GetRowStep(dstC);
+                                var sign = GetChannelRowSign();
+                                var posOk = TryParseHolePos(chRow.dstPos, dstC, out var d0Row, out var d0Col);
+                                var gun = new List<int> { ch };
+                                if (dstStep > 0 && posOk)
+                                {
+                                    for (int ch2 = ch + 1; ch2 <= channelNo; ch2++)
+                                    {
+                                        if (usedCh[ch2]) continue;
+                                        var chRow2 = dataRows[rowIndexList[ch2 - 1]];
+                                        if (!chRow2.dstLabel.Equals(chRow.dstLabel)) continue;
+                                        if (!TryParseHolePos(chRow2.dstPos, dstC, out var d2Row, out var d2Col)) continue;
+                                        if (d2Col != d0Col) continue;
+                                        if (d2Row - d0Row != (ch2 - ch) * dstStep * sign) continue;
+                                        gun.Add(ch2);
+                                        usedCh[ch2] = true;
+                                    }
+                                }
+                                var jetAction = new SeqActionGroup
+                                {
+                                    TemplateName = chRow.dstLabel,
+                                    TemplateIndex = plateMap[chRow.dstLabel],
+                                    ConsumableType = dstC,
+                                };
+                                foreach (var gch in gun)
+                                {
+                                    jetAction.ChannelList.Add(gch);
+                                    jetAction.HoleIndexList.Add(targetHoleIndexList[gch - 1]);
+                                }
+                                // 基准孔 = 最小通道对应的孔；Y偏移 = 让最小通道对准基准孔
+                                jetAction.ReferenceHoleIndex = new HoleIndex
+                                {
+                                    OriIndex = targetHoleIndexList[gun[0] - 1].OriIndex,
+                                    YHoleOffset = GetChannelYOffset(dstC, gun[0])
+                                };
+                                jetActionList.Add(jetAction);
+                            }
                         }
 
                         seqList.Add(new Seq
@@ -2359,6 +2762,10 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling
                             TargetTemplateConsumableType = dstConsumableType,
                             TargetHoleIndexList = targetHoleIndexList,
                             TargetGroupList = targetGroupList,
+
+                            // 吸液/喷液动作组（一次动作 = 一个动作组）
+                            AbsorbActionList = absorbActionList,
+                            JetActionList = jetActionList,
 
                             VolumeEachList = volumeEachList,
 

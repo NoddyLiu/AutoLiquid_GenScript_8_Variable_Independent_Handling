@@ -96,8 +96,6 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
             return result;
         }
 
-
-
         /// <summary>
         /// 是否为384枪头盒（如果枪头盒x和y步长为4.5mm，且枪头盒总孔数为384，则认为是384枪头盒）
         /// </summary>

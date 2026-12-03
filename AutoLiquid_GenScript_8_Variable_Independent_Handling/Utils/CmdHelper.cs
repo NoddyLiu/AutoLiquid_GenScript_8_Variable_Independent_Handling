@@ -1806,18 +1806,32 @@ namespace AutoLiquid_GenScript_8_Variable_Independent_Handling.Utils
                 }
             }
 
+            //// x、y轴位置
+            //var xa = consumableType.HoleStartPosList[templateIndex].X + consumableType.HoleStep.X * xIndex;
+            //// 由于标准Y轴是盘推出，和多个移液头Y轴（Y轴由头移动）有差异
+            //var ya = consumableType.HoleStartPosList[templateIndex].Y;
+            //if (ParamsHelper.HeadList[headUsedIndex].Available && ParamsHelper.HeadList[headUsedIndex].YMoveWithHead)
+            //    ya = commonSetting.A1Pos == EA1Pos.LeftTop
+            //        ? ya + consumableType.HoleStep.Y * yIndex
+            //        : ya - consumableType.HoleStep.Y * yIndex;
+            //else
+            //    ya = commonSetting.A1Pos == EA1Pos.LeftTop
+            //       ? ya - consumableType.HoleStep.Y * yIndex
+            //        : ya + consumableType.HoleStep.Y * yIndex;
             // x、y轴位置
             var xa = consumableType.HoleStartPosList[templateIndex].X + consumableType.HoleStep.X * xIndex;
+            // Y轴孔偏移（单位：孔行数，可为小数）：把指定通道对准基准孔
+            var yHoleOffset = holeIndex.YHoleOffset;
             // 由于标准Y轴是盘推出，和多个移液头Y轴（Y轴由头移动）有差异
             var ya = consumableType.HoleStartPosList[templateIndex].Y;
             if (ParamsHelper.HeadList[headUsedIndex].Available && ParamsHelper.HeadList[headUsedIndex].YMoveWithHead)
                 ya = commonSetting.A1Pos == EA1Pos.LeftTop
-                    ? ya + consumableType.HoleStep.Y * yIndex
-                    : ya - consumableType.HoleStep.Y * yIndex;
+                    ? ya + consumableType.HoleStep.Y * (yIndex + yHoleOffset)
+                    : ya - consumableType.HoleStep.Y * (yIndex + yHoleOffset);
             else
                 ya = commonSetting.A1Pos == EA1Pos.LeftTop
-                   ? ya - consumableType.HoleStep.Y * yIndex
-                    : ya + consumableType.HoleStep.Y * yIndex;
+                   ? ya - consumableType.HoleStep.Y * (yIndex + yHoleOffset)
+                    : ya + consumableType.HoleStep.Y * (yIndex + yHoleOffset);
             // 赋值位置信息
             pos.X = xa;
             pos.Y = ya;
